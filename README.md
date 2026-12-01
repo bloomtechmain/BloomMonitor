@@ -127,7 +127,7 @@ BLOOM_DISABLE_SCHEDULER=1 npm start
 
 | Variable | Purpose |
 |---|---|
-| `BLOOM_USER`, `BLOOM_PASSWORD` | Dashboard basic-auth login. If not set, the dashboard is open, so always set them in production |
+| `BLOOM_USER`, `BLOOM_PASSWORD` | Dashboard login (the /login page; scripts may use basic auth). If not set, the dashboard is open, so always set them in production. Changing the password signs everyone out |
 | `BLOOM_CONFIG` | Path to config.yaml (default `./config.yaml`) |
 | `BLOOM_DB` | Path to the SQLite file (default `./data/bloommonitor.db`) |
 | `BLOOM_SMTP_PASSWORD` | SMTP password, so it doesn't have to live in config.yaml |
@@ -137,7 +137,7 @@ BLOOM_DISABLE_SCHEDULER=1 npm start
 ## HTTP API
 
 - `GET /api/run`: scheduler status
-- `POST /api/run?job=inventory|metrics|costs`: run a job now (uses the same basic auth)
+- `POST /api/run?job=inventory|metrics|costs`: run a job now (send the same user and password as basic auth)
 
 ## Limits
 
@@ -150,7 +150,7 @@ BLOOM_DISABLE_SCHEDULER=1 npm start
 ```
 src/
   instrumentation.ts        starts the scheduler with the server
-  proxy.ts                  basic auth
+  proxy.ts                  login check (session cookie or basic auth)
   lib/
     config.ts               config.yaml loader + types
     aws.ts                  cross-account AssumeRole credentials

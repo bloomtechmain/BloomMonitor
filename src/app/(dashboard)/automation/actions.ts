@@ -1,8 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { refresh } from "next/cache";
 import { getAccounts } from "@/lib/accounts";
+import { currentUser } from "@/lib/current-user";
 import { get, run } from "@/lib/db";
 import { FIXES_BY_TYPE, largerSizes, previewFix, type FixKind } from "@/lib/fixes";
 import { AUTO_KINDS, setAutoFixPaused } from "@/lib/fixes/auto";
@@ -10,12 +10,6 @@ import { AUTO_KINDS, setAutoFixPaused } from "@/lib/fixes/auto";
 export interface PolicyState {
   ok: boolean;
   message: string;
-}
-
-async function currentUser() {
-  const auth = (await headers()).get("authorization");
-  if (auth?.startsWith("Basic ")) return atob(auth.slice(6)).split(":")[0] || "unknown";
-  return "local";
 }
 
 export async function saveAutoPolicy(_prev: PolicyState, form: FormData): Promise<PolicyState> {

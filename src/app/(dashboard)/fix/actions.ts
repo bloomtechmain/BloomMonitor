@@ -1,19 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAccounts } from "@/lib/accounts";
+import { currentUser } from "@/lib/current-user";
 import { applyFix, FIX_LABEL, type FixKind } from "@/lib/fixes";
 
 export interface ApplyState {
   error?: string;
-}
-
-/** The basic-auth user who confirmed the change, for the change history. */
-async function currentUser() {
-  const auth = (await headers()).get("authorization");
-  if (auth?.startsWith("Basic ")) return atob(auth.slice(6)).split(":")[0] || "unknown";
-  return "local";
 }
 
 export async function applyFixAction(_prev: ApplyState, form: FormData): Promise<ApplyState> {

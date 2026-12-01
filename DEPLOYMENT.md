@@ -264,7 +264,7 @@ with automation policies, two processes changing the same resources. For develop
 docker compose up -d
 docker compose ps
 docker compose port bloommonitor 3000                           # must print 127.0.0.1:3000
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/  # 401 = running, login required
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/api/run  # 401 = running, login required
 curl -s -u admin http://127.0.0.1:3000/api/run                   # enter the password; prints scheduler status
 exit                                                            # back to your sudo user
 ```
@@ -313,7 +313,7 @@ sudo ln -sf /etc/nginx/sites-available/bloommonitor /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default     # only if nothing else on this PC uses it
 sudo nginx -t && sudo systemctl reload nginx
 
-curl -s -o /dev/null -w '%{http_code}\n' -H "Host: $APP_HOST" http://127.0.0.1:8080/   # 401
+curl -s -o /dev/null -w '%{http_code}\n' -H "Host: $APP_HOST" http://127.0.0.1:8080/api/run   # 401
 ```
 
 nginx needs no certificate: Cloudflare provides HTTPS, and the tunnel encrypts traffic to the PC.
@@ -365,7 +365,7 @@ systemctl status cloudflared --no-pager
 curl -sI https://monitor.example.com | head -5    # must redirect to a cloudflareaccess.com login
 ```
 
-If that shows the BloomMonitor `401` instead of a redirect, Access isn't protecting the site. Remove the route and recheck Part 6.
+If that shows the BloomMonitor login page instead of a cloudflareaccess.com redirect, Access isn't protecting the site. Remove the route and recheck Part 6.
 
 Then open the address on a phone using mobile data. You log in to Cloudflare, then with the BloomMonitor user and
 password. Keep both: the second still protects the app if the Access rule is changed by mistake.
