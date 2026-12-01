@@ -30,4 +30,7 @@ jobs:
       group: deploy
       cancel-in-progress: false
     steps:
-      - run: bash /opt/bloommonitor/deploy/deploy.sh "$GITHUB_SHA"
+      # Run deploy.sh from the pushed commit, so the server never needs a manual pull first.
+      - run: |
+          git -C /opt/bloommonitor fetch --prune origin main
+          git -C /opt/bloommonitor show "$GITHUB_SHA:deploy/deploy.sh" | bash -s -- "$GITHUB_SHA"
