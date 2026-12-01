@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #eef0f3;
+  --panel: #ffffff;
+  --sub: #f6f7f9;
+  --line: #d8dce2;
+  --fg: #1f2329;
+  --muted: #5f6773;
+  --accent: #1f5fbf;
+  --good: #2e7d32;
+  --warn: #b26a00;
+  --bad: #c62828;
+  --side: #1e2732;
+  --side-fg: #b9c2cd;
+  --side-active: #2c3846;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181d;
+    --panel: #1b2027;
+    --sub: #21272f;
+    --line: #2e3640;
+    --fg: #dde1e6;
+    --muted: #8c95a1;
+    --accent: #6ea4f0;
+    --good: #5cad60;
+    --warn: #d99a35;
+    --bad: #e0605d;
+    --side: #0f1317;
+    --side-fg: #a7b0bb;
+    --side-active: #1f262e;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-sub: var(--sub);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-side: var(--side);
+  --color-side-fg: var(--side-fg);
+  --color-side-active: var(--side-active);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}

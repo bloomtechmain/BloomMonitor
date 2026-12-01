@@ -1,0 +1,22 @@
+services:
+  bloommonitor:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      BLOOM_USER: ${BLOOM_USER:-admin}
+      BLOOM_PASSWORD: ${BLOOM_PASSWORD:?set BLOOM_PASSWORD in .env}
+      BLOOM_SMTP_PASSWORD: ${BLOOM_SMTP_PASSWORD:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      # Not needed on EC2 with an instance role; otherwise set hub IAM user keys in .env
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    volumes:
+      # Optional: accounts and Organization settings can be managed on the Accounts page instead.
+      # Uncomment to use a config.yaml for alert rules, notifications, regions, etc.
+      # - ./config.yaml:/app/config/config.yaml:ro
+      - bloom-data:/app/data
+
+volumes:
+  bloom-data:

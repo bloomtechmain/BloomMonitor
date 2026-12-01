@@ -1,0 +1,196 @@
+# BloomMonitor configuration. Copy to config.yaml and edit.
+
+# Role created in every account by iam/member-role.cloudformation.yaml
+role_name: BloomMonitorReadOnly
+external_id: change-me-to-a-random-string
+
+# Regions to scan. Leave empty to scan every region enabled in each account (slower).
+regions:
+  - us-east-1
+  - ap-south-1
+
+# --- Which accounts to monitor (any number) ---------------------------------------------
+# If your accounts are in AWS Organizations, turn on auto-discovery: every ACTIVE account is
+# picked up automatically (refreshed hourly), including accounts created later.
+organization:
+  auto_discover: true
+  management_account_id: "111111111111"
+  exclude: []               # account IDs to skip, e.g. ["999999999999"]
+
+# Accounts listed here are always monitored. With auto-discovery on, use this list only to
+# give accounts friendlier names or to add accounts outside the Organization.
+# Without auto-discovery, list every account here.
+accounts:
+  - id: "111111111111"
+    name: Production
+  - id: "222222222222"
+    name: Staging
+  - id: "333333333333"
+    name: Development
+  - id: "444444444444"
+    name: Data
+  - id: "555555555555"
+    name: Shared-Services
+  - id: "666666666666"
+    name: Security
+  - id: "777777777777"
+    name: Sandbox
+
+# How many accounts are scanned at the same time. Raise for many accounts on a bigger host;
+# lower if you see throttling errors.
+max_parallel_accounts: 5
+
+billing:
+  # "organization": accounts are in one AWS Organization -> ONE Cost Explorer query from the
+  #                 payer account covers all of them, no matter how many. Cheapest.
+  # "per_account":  standalone accounts -> one query per account ($0.01 each per run).
+  mode: organization
+  # Defaults to organization.management_account_id
+  # payer_account_id: "111111111111"
+  # Monthly budget in USD (optional). Alerts when the projected month total exceeds it.
+  # "default" applies to every account without its own value.
+  monthly_budgets:
+    default: 300
+    "111111111111": 2000
+    "222222222222": 500
+
+# CloudWatch charges $0.01 per 1,000 metrics read, so busy resources are checked more often than quiet ones.
+# These can also be changed on the Accounts page.
+schedule:
+  inventory_minutes: 60       # discover resources (free API calls)
+  fast_metrics_minutes: 5     # resources near or over a limit
+  metrics_minutes: 15         # normal resources
+  idle_metrics_minutes: 60    # underused resources and ones with no recent data
+  cost_hours: 12              # Cost Explorer costs $0.01 per request; AWS updates costs about 3 times a day
+
+retention_days: 14          # how long metric points are kept
+
+# Alert rules. A rule fires when the condition holds for `for_points` consecutive checks.
+# resource_type: ec2 | rds | lambda | ecs | alb | dynamodb | elasticache
+alert_rules:
+  - name: EC2 high CPU
+    resource_type: ec2
+    metric: CPUUtilization
+    op: ">"
+    threshold: 80
+    for_points: 3
+    severity: warning
+    advice: Increase instance size or add instances behind an Auto Scaling group.
+  - name: EC2 status check failed
+    resource_type: ec2
+    metric: StatusCheckFailed
+    op: ">"
+    threshold: 0
+    for_points: 2
+    severity: critical
+    advice: Instance or host is unhealthy. Reboot, or stop/start to move hosts.
+  - name: RDS high CPU
+    resource_type: rds
+    metric: CPUUtilization
+    op: ">"
+    threshold: 80
+    for_points: 3
+    severity: warning
+    advice: Move to a larger DB instance class or add read replicas.
+  - name: RDS low storage
+    resource_type: rds
+    metric: FreeStorageSpaceGB
+    op: "<"
+    threshold: 10
+    for_points: 1
+    severity: critical
+    advice: Increase allocated storage or enable storage autoscaling.
+  - name: RDS low memory
+    resource_type: rds
+    metric: FreeableMemoryMB
+    op: "<"
+    threshold: 256
+    for_points: 3
+    severity: warning
+    advice: Move to an instance class with more memory.
+  - name: Lambda throttling
+    resource_type: lambda
+    metric: Throttles
+    op: ">"
+    threshold: 0
+    for_points: 1
+    severity: warning
+    advice: Raise reserved concurrency or request an account concurrency increase.
+  - name: Lambda errors
+    resource_type: lambda
+    metric: Errors
+    op: ">"
+    threshold: 5
+    for_points: 1
+    severity: warning
+    advice: Check the function's CloudWatch logs.
+  - name: ECS service high CPU
+    resource_type: ecs
+    metric: CPUUtilization
+    op: ">"
+    threshold: 80
+    for_points: 3
+    severity: warning
+    advice: Increase the service's desired task count or task CPU.
+  - name: ECS service high memory
+    resource_type: ecs
+    metric: MemoryUtilization
+    op: ">"
+    threshold: 85
+    for_points: 3
+    severity: warning
+    advice: Increase task memory or desired task count.
+  - name: ALB 5xx errors
+    resource_type: alb
+    metric: HTTPCode_Target_5XX_Count
+    op: ">"
+    threshold: 20
+    for_points: 2
+    severity: critical
+    advice: Backends are failing. Check target health and scale the target group.
+  - name: ALB slow responses
+    resource_type: alb
+    metric: TargetResponseTime
+    op: ">"
+    threshold: 2
+    for_points: 3
+    severity: warning
+    advice: Backends are slow. Add capacity to the target group.
+  - name: DynamoDB throttling
+    resource_type: dynamodb
+    metric: ReadThrottleEvents
+    op: ">"
+    threshold: 0
+    for_points: 2
+    severity: warning
+    advice: Raise provisioned capacity or switch the table to on-demand.
+  - name: ElastiCache high CPU
+    resource_type: elasticache
+    metric: CPUUtilization
+    op: ">"
+    threshold: 75
+    for_points: 3
+    severity: warning
+    advice: Move to a larger node type or add shards.
+
+# Cost alerts
+cost_alerts:
+  # Alert when yesterday's cost of an account is this % above its 7-day average
+  daily_spike_percent: 50
+  # Ignore spikes smaller than this many USD
+  min_daily_usd: 5
+
+notifications:
+  cooldown_minutes: 60      # don't repeat the same alert more often than this
+  slack_webhook_url: ""     # https://hooks.slack.com/services/...
+  teams_webhook_url: ""
+  telegram:
+    bot_token: ""
+    chat_id: ""
+  email:
+    smtp_host: ""           # e.g. smtp.gmail.com
+    smtp_port: 587
+    username: ""
+    password: ""            # better: set env BLOOM_SMTP_PASSWORD
+    from: ""
+    to: []

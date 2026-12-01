@@ -1,0 +1,76 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  BloomMonitor read-only role. Deploy in EVERY monitored account (including the hub and the
+  management/payer account). Use a service-managed CloudFormation StackSet targeting the
+  Organization root with automatic deployment ON, so accounts created later get the role too.
+
+Parameters:
+  HubAccountId:
+    Type: String
+    Description: Account ID where BloomMonitor runs (its IAM user or EC2 role will assume this role)
+    AllowedPattern: "^[0-9]{12}$"
+  ExternalId:
+    Type: String
+    Description: Shared secret shown on the BloomMonitor Accounts page
+    NoEcho: true
+    MinLength: 8
+
+Resources:
+  BloomMonitorReadOnly:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: BloomMonitorReadOnly
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${HubAccountId}:root
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: BloomMonitorReadOnly
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Inventory
+                Effect: Allow
+                Action:
+                  - ec2:DescribeInstances
+                  - ec2:DescribeRegions
+                  - rds:DescribeDBInstances
+                  - lambda:ListFunctions
+                  - ecs:ListClusters
+                  - ecs:ListServices
+                  - ecs:DescribeServices
+                  - eks:ListClusters
+                  - eks:DescribeCluster
+                  - elasticloadbalancing:DescribeLoadBalancers
+                  - dynamodb:ListTables
+                  - dynamodb:DescribeTable
+                  - elasticache:DescribeCacheClusters
+                  - s3:ListAllMyBuckets
+                Resource: "*"
+              - Sid: Metrics
+                Effect: Allow
+                Action:
+                  - cloudwatch:GetMetricData
+                Resource: "*"
+              - Sid: Billing
+                Effect: Allow
+                Action:
+                  - ce:GetCostAndUsage
+                Resource: "*"
+              - Sid: AccountDiscovery
+                Effect: Allow
+                # Only takes effect in the Organization's management account
+                Action:
+                  - organizations:ListAccounts
+                Resource: "*"
+
+Outputs:
+  RoleArn:
+    Value: !GetAtt BloomMonitorReadOnly.Arn

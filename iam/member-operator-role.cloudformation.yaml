@@ -1,0 +1,83 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  OPTIONAL BloomMonitor operator role. Lets the dashboard apply the fixes you confirm on its
+  Resources page: resize EC2 instances and RDS databases, grow RDS storage, change ECS task counts,
+  Lambda reserved concurrency and DynamoDB capacity mode. It cannot create or delete resources.
+  Deploy only in accounts where you want one-click fixes; monitoring works without it.
+
+Parameters:
+  HubAccountId:
+    Type: String
+    Description: Account ID where BloomMonitor runs (its IAM user or EC2 role will assume this role)
+    AllowedPattern: "^[0-9]{12}$"
+  ExternalId:
+    Type: String
+    Description: Shared secret shown on the BloomMonitor Accounts page (same as the read-only role)
+    NoEcho: true
+    MinLength: 8
+
+Resources:
+  BloomMonitorOperator:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: BloomMonitorOperator
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${HubAccountId}:root
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: BloomMonitorOperator
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Describe
+                Effect: Allow
+                Action:
+                  - ec2:DescribeInstances
+                  - ec2:DescribeInstanceTypes
+                  - ec2:DescribeInstanceTypeOfferings
+                  - rds:DescribeDBInstances
+                  - rds:DescribeOrderableDBInstanceOptions
+                  - ecs:DescribeServices
+                  - lambda:GetFunctionConcurrency
+                  - lambda:GetAccountSettings
+                  - dynamodb:DescribeTable
+                Resource: "*"
+              - Sid: ResizeEc2
+                Effect: Allow
+                Action:
+                  - ec2:StopInstances
+                  - ec2:StartInstances
+                  - ec2:ModifyInstanceAttribute
+                Resource: !Sub arn:aws:ec2:*:${AWS::AccountId}:instance/*
+              - Sid: ModifyRds
+                Effect: Allow
+                Action:
+                  - rds:ModifyDBInstance
+                Resource: !Sub arn:aws:rds:*:${AWS::AccountId}:db:*
+              - Sid: ScaleEcs
+                Effect: Allow
+                Action:
+                  - ecs:UpdateService
+                Resource: !Sub arn:aws:ecs:*:${AWS::AccountId}:service/*
+              - Sid: LambdaConcurrency
+                Effect: Allow
+                Action:
+                  - lambda:PutFunctionConcurrency
+                Resource: !Sub arn:aws:lambda:*:${AWS::AccountId}:function:*
+              - Sid: DynamoDbCapacity
+                Effect: Allow
+                Action:
+                  - dynamodb:UpdateTable
+                Resource: !Sub arn:aws:dynamodb:*:${AWS::AccountId}:table/*
+
+Outputs:
+  RoleArn:
+    Value: !GetAtt BloomMonitorOperator.Arn
