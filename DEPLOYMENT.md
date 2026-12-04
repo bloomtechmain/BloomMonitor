@@ -478,6 +478,15 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      # Only runtime dependencies ship in the image, so dev tools don't block a deploy
+      - run: npm audit --omit=dev --audit-level=high
+      - run: docker build -t bloommonitor:ci .
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: bloommonitor:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
 
   deploy:
     needs: check
@@ -488,7 +497,10 @@ jobs:
       group: deploy
       cancel-in-progress: false
     steps:
-      - run: bash /opt/bloommonitor/deploy/deploy.sh "$GITHUB_SHA"
+      # Run deploy.sh from the pushed commit, so the server never needs a manual pull first.
+      - run: |
+          git -C /opt/bloommonitor fetch --prune origin main
+          git -C /opt/bloommonitor show "$GITHUB_SHA:deploy/deploy.sh" | bash -s -- "$GITHUB_SHA"
 ```
 
 Don't push yet.
