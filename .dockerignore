@@ -3,4 +3,10 @@ node_modules
 data
 config.yaml
 .env*
+.git
+.github
+*.md
+*.pdf
+deploy
+tsconfig.tsbuildinfo
 
