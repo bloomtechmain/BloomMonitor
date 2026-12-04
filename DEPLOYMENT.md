@@ -187,8 +187,8 @@ Save the generated password in your password manager. If you change it, avoid `$
 
 ### 4.3 Server-only Compose settings
 
-`docker-compose.yml` publishes port 3000 on every network interface, and Docker's published ports bypass ufw.
-This override makes it reachable only from the PC itself:
+`docker-compose.yml` publishes port 3000 on `127.0.0.1` only, because Docker's published ports bypass ufw.
+This override repeats that binding, so the port stays private even if the default is ever changed:
 
 ```bash
 cat > docker-compose.override.yml <<'EOF'
@@ -407,6 +407,15 @@ healthy() {
   return 1
 }
 
+# Fails if port 3000 is published anywhere except 127.0.0.1 (Docker bypasses ufw)
+local_only() {
+  local ports
+  ports="$(docker port "$(docker compose ps -q bloommonitor)" 3000/tcp 2>/dev/null)" || ports=""
+  if [ -n "$ports" ] && ! grep -qv '^127\.0\.0\.1:' <<<"$ports"; then return 0; fi
+  echo "Port 3000 is not limited to 127.0.0.1: ${ports:-not published}"
+  return 1
+}
+
 # Everything is in a function so bash reads the whole file before git replaces it.
 main() {
   local target="${1:-origin/main}" old has_previous=0
@@ -424,7 +433,7 @@ main() {
     exit 1
   fi
 
-  if docker compose up -d && healthy; then
+  if docker compose up -d && healthy && local_only; then
     docker image prune -f >/dev/null
     docker builder prune -f --filter until=168h >/dev/null
     echo "Deployed $(git rev-parse --short HEAD)"

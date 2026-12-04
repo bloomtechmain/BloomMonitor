@@ -2,8 +2,9 @@ services:
   bloommonitor:
     build: .
     restart: unless-stopped
+    # Only this PC can reach the app; Docker's published ports bypass ufw
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       BLOOM_USER: ${BLOOM_USER:-admin}
       BLOOM_PASSWORD: ${BLOOM_PASSWORD:?set BLOOM_PASSWORD in .env}

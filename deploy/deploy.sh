@@ -17,6 +17,15 @@ healthy() {
   return 1
 }
 
+# Fails if port 3000 is published anywhere except 127.0.0.1 (Docker bypasses ufw)
+local_only() {
+  local ports
+  ports="$(docker port "$(docker compose ps -q bloommonitor)" 3000/tcp 2>/dev/null)" || ports=""
+  if [ -n "$ports" ] && ! grep -qv '^127\.0\.0\.1:' <<<"$ports"; then return 0; fi
+  echo "Port 3000 is not limited to 127.0.0.1: ${ports:-not published}"
+  return 1
+}
+
 # Everything is in a function so bash reads the whole file before git replaces it.
 main() {
   local target="${1:-origin/main}" old has_previous=0
@@ -34,7 +43,7 @@ main() {
     exit 1
   fi
 
-  if docker compose up -d && healthy; then
+  if docker compose up -d && healthy && local_only; then
     docker image prune -f >/dev/null
     docker builder prune -f --filter until=168h >/dev/null
     echo "Deployed $(git rev-parse --short HEAD)"

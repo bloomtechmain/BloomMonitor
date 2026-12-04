@@ -104,7 +104,8 @@ echo "BLOOM_PASSWORD=choose-a-strong-password" > .env
 docker compose up -d --build
 ```
 
-Open http://your-server:3000 and log in as `admin` with that password.
+Open http://localhost:3000 on the same machine and log in as `admin` with that password.
+The container listens on `127.0.0.1` only; reach it from other devices through a reverse proxy (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 **Without Docker:**
 
